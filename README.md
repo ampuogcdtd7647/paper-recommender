@@ -15,6 +15,19 @@ A reusable, open-source Codex skill for personalized paper and technical-reading
 - Keeps reusable skill source separate from private user state.
 - Produces an auditable record when the private profile changes.
 
+## Version history
+
+Entries identify main-branch updates by date and commit, newest first.
+
+<!-- When releasing a user-facing change, update both README histories together. Use the release tag when available. -->
+
+| Version date | What changed | Commits |
+| --- | --- | --- |
+| 2026-12-24 | Search selected sites or sections alongside papers. Request a source for one search, save it for future digests, or limit it to a project. The [personal profile snapshot](profiles/personal.json) shows how to include Tencent Cloud Developer Community articles. | [dc2ea51](https://github.com/ampuogcdtd7647/paper-recommender/commit/dc2ea5126ceab1e93cb9a8681305b36ce8b11aea), [3d3dad6](https://github.com/ampuogcdtd7647/paper-recommender/commit/3d3dad62caa2675a03faa65600d293f9f1ca7a4f) |
+| 2026-11-17 | Two substantive follow-ups about the same paper in one conversation can influence future rankings. Explicit preferences take precedence, and users can retract mistaken signals. | [0f9fcf9](https://github.com/ampuogcdtd7647/paper-recommender/commit/0f9fcf97f75dad3685cb54b9574db4f1b5f19542) |
+| 2026-11-07 | Project refreshes use a manifest to identify new, changed, and stale projects and reuse scan results for unchanged projects. | [1d767d2](https://github.com/ampuogcdtd7647/paper-recommender/commit/1d767d2f92ca02f671786c0d5608704b60132c51) |
+| 2026-10-22 | Initial release with interest- and project-based searches, ranked reading lists, deduplication, topic diversity, and chat-based profile and folder setup. The installation URL and MIT license were added the same day. | [83d75a3](https://github.com/ampuogcdtd7647/paper-recommender/commit/83d75a3930a53d1705a03898bb8badf66f1e95c0), [97a655c](https://github.com/ampuogcdtd7647/paper-recommender/commit/97a655c356403297b37f160c2983a66f4dc78b7e), [63da00a](https://github.com/ampuogcdtd7647/paper-recommender/commit/63da00a00123fb126056810a652cc1ef9e143a4f) |
+
 ## Recommendation signals
 
 The ranking combines:

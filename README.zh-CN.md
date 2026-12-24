@@ -15,6 +15,19 @@
 - 将可复用 skill 源码与用户私有状态分离。
 - 画像更新可以写入审计日志，方便追踪变化原因。
 
+## 版本更新
+
+历史版本以主分支的更新日期和提交标识，最新更新在前。
+
+<!-- When releasing a user-facing change, update both README histories together. Use the release tag when available. -->
+
+| 版本日期 | 功能变化 | 提交 |
+| --- | --- | --- |
+| 2026-12-24 | 论文检索可搭配自选网站或栏目。可以在对话中指定仅本次使用，也可以保存为长期或项目专属来源。[个人画像示例](profiles/personal.json)展示了腾讯云开发者社区的配置。 | [dc2ea51](https://github.com/ampuogcdtd7647/paper-recommender/commit/dc2ea5126ceab1e93cb9a8681305b36ce8b11aea), [3d3dad6](https://github.com/ampuogcdtd7647/paper-recommender/commit/3d3dad62caa2675a03faa65600d293f9f1ca7a4f) |
+| 2026-11-17 | 在同一对话中分两轮深入追问同一篇论文，可形成隐式兴趣信号并影响后续排序。明确表达的偏好优先，误判可以撤回。 | [0f9fcf9](https://github.com/ampuogcdtd7647/paper-recommender/commit/0f9fcf97f75dad3685cb54b9574db4f1b5f19542) |
+| 2026-11-07 | 刷新项目画像时，通过项目清单识别新增、变更和失效的项目，并复用未变更项目的扫描结果。 | [1d767d2](https://github.com/ampuogcdtd7647/paper-recommender/commit/1d767d2f92ca02f671786c0d5608704b60132c51) |
+| 2026-10-22 | 首次发布。根据兴趣和项目生成检索词，对论文和技术材料排序、去重并平衡主题。支持通过对话配置画像和授权扫描目录。同日更新安装地址并加入 MIT 许可证。 | [83d75a3](https://github.com/ampuogcdtd7647/paper-recommender/commit/83d75a3930a53d1705a03898bb8badf66f1e95c0), [97a655c](https://github.com/ampuogcdtd7647/paper-recommender/commit/97a655c356403297b37f160c2983a66f4dc78b7e), [63da00a](https://github.com/ampuogcdtd7647/paper-recommender/commit/63da00a00123fb126056810a652cc1ef9e143a4f) |
+
 ## 推荐信号
 
 排序算法综合以下因素：
