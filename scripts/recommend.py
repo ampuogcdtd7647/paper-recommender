@@ -331,11 +331,40 @@ def build_query_objects(profile: Mapping[str, Any], max_queries: int) -> List[Di
         })
 
     generated.sort(key=lambda x: (-float(x["priority"]), x["query"]))
+    active_ids = {p.get("id") or p.get("name") for p in profile.get("projects", [])
+                  if isinstance(p, dict) and p.get("active", True)}
+    active_projects = [p for p in projects if p["id"] in active_ids]
+    source_queries = []
+    for source in profile.get("search_sources", []):
+        project_id = source.get("project_id")
+        if project_id:
+            eligible = [p for p in active_projects if p["id"] == project_id]
+        else:
+            eligible = active_projects or interests
+        if not eligible:
+            continue
+        unit = max(eligible, key=lambda u: u["weight"])
+        terms = " ".join(short_terms(unit, 2)) or unit["label"]
+        source_query = {
+            "query": f"site:{source['site']} {terms}",
+            "purpose": f"Find readings from {source['name']} relevant to {unit['label']}",
+            "search_source_id": source["id"],
+            "source_unit": unit["id"],
+            "priority": next(q["priority"] for q in generated
+                             if q["source_unit"] == unit["id"]
+                             and ("project_ids" in q) == (unit["kind"] == "project")),
+        }
+        if unit["kind"] == "project":
+            source_query["project_ids"] = [unit["id"]]
+        source_queries.append(source_query)
+    # Interleave so a small query budget still starts with general research.
+    for index, query in enumerate(source_queries):
+        generated.insert(2 * index + 1, query)
     output: List[Dict[str, Any]] = []
-    seen_queries: Set[str] = set()
+    seen_queries: Set[Tuple[str, Tuple[str, ...]]] = set()
     for item in generated:
         q = re.sub(r"\s+", " ", item["query"]).strip()
-        key = normalize_title(q)
+        key = (q, tuple(item.get("project_ids", []))) if "search_source_id" in item else (normalize_title(q), ())
         if not q or key in seen_queries:
             continue
         seen_queries.add(key)
@@ -829,6 +858,11 @@ def write_output(path: Optional[Path], payload: Mapping[str, Any]) -> None:
 
 def command_build_queries(args: argparse.Namespace) -> int:
     profile = load_json(Path(args.profile))
+    if args.project_id:
+        projects = [p for p in profile.get("projects", []) if p.get("id") == args.project_id]
+        if not projects:
+            raise ValueError(f"Unknown project ID: {args.project_id}")
+        profile["projects"] = projects
     queries = build_query_objects(profile, args.max)
     write_output(args.output, {"generated_at": iso_now(), "queries": queries})
     return 0
@@ -892,6 +926,7 @@ def make_parser() -> argparse.ArgumentParser:
 
     build = subparsers.add_parser("build-queries", help="Generate search queries from a profile")
     build.add_argument("--profile", required=True, help="Profile JSON file")
+    build.add_argument("--project-id", help="Limit project context and scoped sources to one project")
     build.add_argument("--max", type=int, default=12, help="Maximum queries to generate (default: 12)")
     build.add_argument("--output", type=Path, help="Write JSON output to this file")
     build.set_defaults(handler=command_build_queries)

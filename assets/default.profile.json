@@ -50,6 +50,7 @@
     }
   ],
   "projects": [],
+  "search_sources": [],
   "preferences": {
     "recency_half_life_days": 270,
     "diversity_lambda": 0.65,

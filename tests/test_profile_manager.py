@@ -20,6 +20,40 @@ def run(*args):
 
 
 class ProfileManagerTests(unittest.TestCase):
+    def test_search_sources_preview_scope_and_removal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            profile = base / "profile.json"
+            scan = base / "scan.json"
+            answers = base / "answers.json"
+            profile.write_text(json.dumps({"projects": [
+                {"id": "first", "name": "First", "terms": ["metrics"]},
+                {"id": "second", "name": "Second", "terms": ["latency"]},
+            ]}))
+            configure = [PROFILE_MANAGER, "configure", "--profile", profile,
+                         "--config", scan, "--answers", answers]
+            build = [RECOMMEND, "build-queries", "--profile", profile]
+            sources = [
+                {"id": "guides", "site": "example.org/guides", "name": "Guides"},
+                {"id": "papers", "site": "papers.example.org", "name": "Papers", "project_id": "second"},
+            ]
+            answers.write_text(json.dumps({"search_sources": sources}))
+            self.assertEqual(json.loads(run(*configure).stdout)["search_sources"], sources)
+            self.assertNotIn("search_sources", json.loads(profile.read_text()))
+            run(*configure, "--write")
+            run(*configure, "--write")
+            self.assertFalse(scan.exists())
+            self.assertEqual(json.loads(profile.read_text())["search_sources"], sources)
+            for project_id, expected in (("first", ["guides"]), ("second", ["guides", "papers"])):
+                queries = json.loads(run(*build, "--project-id", project_id).stdout)["queries"]
+                targeted = [q for q in queries if "search_source_id" in q]
+                self.assertEqual([q["search_source_id"] for q in targeted], expected)
+                self.assertTrue(all(q["project_ids"] == [project_id] for q in targeted))
+                self.assertNotIn("search_source_id", queries[0])
+            answers.write_text(json.dumps({"remove_search_sources": ["guides"]}))
+            run(*configure, "--write")
+            self.assertEqual(json.loads(profile.read_text())["search_sources"], sources[1:])
+
     def test_conversational_configure_previews_then_writes(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             base = Path(temporary_directory)

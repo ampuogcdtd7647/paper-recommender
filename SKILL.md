@@ -20,7 +20,9 @@ Turn scattered search results into a transparent, reproducible recommendation li
    python3 scripts/recommend.py build-queries --profile PROFILE.json
    ```
    Search the highest-priority queries first. Expand, combine, or drop queries based on result volume; do not treat generated queries as mandatory.
+   Search the configured sites alongside general research using queries marked `search_source_id`. For a project-specific request, pass `--project-id ID`. Adapt keywords to the site's language and honor the requested material type (e.g. papers only).
 4. **Collect candidates.** Use available search tools or paper APIs. Save a JSON array or JSON Lines file matching `references/input-output.md`. Include at least title, URL, source type, published date when known, and abstract/snippet. Preserve `project_ids` or the originating query when a candidate was found for a specific project. Never invent metadata or URLs.
+   For site-specific hits, verify the article page, byline, date when available, and publisher. Assign `source_type` from the material and authorship, then rank it alongside the other candidates.
 5. **Rank candidates.** Run:
    ```bash
    python3 scripts/recommend.py rank --profile PROFILE.json --candidates CANDIDATES.json --history HISTORY.json --top 5
@@ -36,6 +38,8 @@ Turn scattered search results into a transparent, reproducible recommendation li
 Users should be able to configure this skill entirely in chat; they should not need to edit JSON manually.
 
 When the user asks to set up, configure, personalize, or change Paper Recommender:
+
+For a request limited to search sources, use the private profile's `search_sources` section. “Search this site this time” applies only to the current search. An explicit ongoing preference can add, change or remove a global or project-specific site through `configure`; reuse any confirmation already given for that change. Treat interest in an individual article as feedback on the article. See [source settings](references/profile-maintenance.md#search-sources) for the answers format.
 
 1. Inspect existing private files if present and report their current state. If the user asks about local folder access, use `profile_manager.py list-roots`.
 2. Ask at most one compact round of questions covering:

@@ -41,6 +41,12 @@ Codex should:
 
 The answers schema supports adding `roots`, removing roots with `remove_roots`, and replacing the complete allowlist with `replace_roots: true` plus `roots`. Mentioned paths are not authorization; the user must explicitly grant them.
 
+## Search sources
+
+Inspect `search_sources` in the private profile when the user asks which sites are configured. An absent or empty list uses general research queries. A source's `site` is a domain with an optional path for a web search engine's `site:` operator. Local scan roots are configured separately.
+
+Use the existing `configure --answers` workflow. To add a source or edit it, supply its full settings under the same stable ID, as in `{"search_sources":[{"id":"example-guides","name":"Example guides","site":"example.org/guides"}]}`. Omit `project_id` for a global source, or include the ID of a project in the profile. To remove the source, use `{"remove_search_sources":["example-guides"]}`. Other entries are preserved. For a one-time request, apply the site restriction when searching in that conversation.
+
 ## Allowed-root transparency
 
 A user can ask in the chat which folders the recommender may scan. Codex should run:

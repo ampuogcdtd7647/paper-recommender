@@ -608,6 +608,44 @@ def same_project(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
     return bool(a_keys & b_keys)
 
 
+def update_search_sources(profile, answers, changes):
+    """Merge explicitly requested site changes by stable ID, retaining configuration order."""
+    additions = answers.get("search_sources", [])
+    removals = answers.get("remove_search_sources", [])
+    if not isinstance(additions, list) or not isinstance(removals, list):
+        raise ValueError("search_sources and remove_search_sources must be lists")
+    sources = {item["id"]: item for item in profile.get("search_sources", [])}
+    project_ids = {p.get("id") for p in profile.get("projects", [])}
+    for source_id in removals:
+        if not isinstance(source_id, str):
+            raise ValueError("remove_search_sources expects source IDs")
+        if sources.pop(source_id, None) is not None:
+            changes.append(f"Removed search source: {source_id}")
+    for raw in additions:
+        if not isinstance(raw, dict):
+            raise ValueError("Each search source needs an id, name and site")
+        source = {}
+        for field in ("id", "name", "site"):
+            value = raw.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"Search source requires {field}")
+            source[field] = value.strip()
+        site = source["site"].rstrip("/")
+        if not re.fullmatch(r"(?:[\w-]+\.)+[\w-]+(?:/[^\s?#]*)?", site):
+            raise ValueError("Use a domain with an optional path for site")
+        host, sep, path = site.partition("/")
+        source["site"] = host.lower() + sep + path
+        if "project_id" in raw:
+            project_id = raw["project_id"]
+            if not isinstance(project_id, str) or project_id not in project_ids:
+                raise ValueError("Search source project_id must identify a profile project")
+            source["project_id"] = project_id
+        if sources.get(source["id"]) != source:
+            sources[source["id"]] = source
+            changes.append(f"Configured search source: {source['id']}")
+    profile["search_sources"] = list(sources.values())
+
+
 def command_configure(args: argparse.Namespace) -> int:
     profile_path = Path(args.profile).expanduser()
     config_path = Path(args.config).expanduser()
@@ -696,6 +734,10 @@ def command_configure(args: argparse.Namespace) -> int:
             projects.append(item)
             changes.append(f"Added project: {item['name']}")
 
+    source_fields = {"search_sources", "remove_search_sources"}
+    if source_fields.intersection(answers):
+        update_search_sources(profile, answers, changes)
+    sources_only = bool(answers) and set(answers) <= source_fields
     configured_roots = [safe_resolved_path(value) for value in normalize_config_value(answers.get("roots", []))]
     existing_roots = [safe_resolved_path(value) for value in normalize_config_value(config.get("roots", []))]
     removed_roots = {safe_resolved_path(value) for value in normalize_config_value(answers.get("remove_roots", []))}
@@ -742,10 +784,12 @@ def command_configure(args: argparse.Namespace) -> int:
         "roots": config["roots"],
         "projects": profile.get("projects", []),
         "interests": profile.get("interests", []),
+        "search_sources": profile.get("search_sources", []),
     }
     if args.write:
         atomic_write_json(profile_path, profile)
-        atomic_write_json(config_path, config)
+        if not sources_only:
+            atomic_write_json(config_path, config)
         if args.audit:
             append_audit(Path(args.audit).expanduser(), {
                 "event": "configure",
